@@ -1,0 +1,84 @@
+:root { --f: #ff7a1f; --f2: #ffd35a; --t: #18c5d9; --t2: #9dfff0; --ink: #120d1a; --title: 'ZCOOL QingKe HuangYou', 'Noto Sans SC', sans-serif; --body: 'Noto Sans SC', system-ui, sans-serif }
+* { box-sizing: border-box; margin: 0 }
+html, body { height: 100%; background: #08060d; overflow: hidden }
+#stage { position: absolute; inset: 0; margin: auto; height: min(100vh, 177.78vw); aspect-ratio: 9/16; overflow: hidden; container-type: size; background: #0b0912; color: #fff; font-family: var(--body); user-select: none }
+#gl { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block }
+#hud { position: absolute; inset: 0; pointer-events: none; font-size: 2.6cqw; font-weight: 700; text-shadow: 0 .25cqw .5cqw #000c }
+#hud::before { content: ''; position: absolute; inset: 0 0 auto; height: 20%; background: linear-gradient(#0a0612d0, transparent) }
+#hud::after { content: ''; position: absolute; inset: auto 0 0; height: 24%; background: linear-gradient(transparent, #0a0612c0) }
+#hud > * { position: absolute; z-index: 1 }
+
+/* 顶部对抗条 */
+.top { top: 6.2%; left: 3%; right: 3%; display: grid; grid-template-columns: 1fr 17cqw 1fr; align-items: center; gap: 1.2cqw }
+.team { display: flex; flex-direction: column; gap: .5cqw }
+.team.t { align-items: flex-end }
+.team .nm { font: 400 5.2cqw/1 var(--title); letter-spacing: .06em; display: flex; align-items: baseline; gap: 1.4cqw }
+.team.f .nm { color: var(--f2) } .team.t .nm { color: var(--t2); flex-direction: row-reverse }
+.nm small { font: 700 2.3cqw/1 var(--body); color: #fff; background: #0009; padding: .5cqw 1.2cqw; border-radius: .6cqw }
+.nm small:empty { display: none }
+.hp { position: relative; width: 100%; height: 3.6cqw; background: #150f1ddd; overflow: hidden; border: .35cqw solid #fff3 }
+.f .hp { clip-path: polygon(0 0, 100% 0, calc(100% - 2cqw) 100%, 0 100%) } .t .hp { clip-path: polygon(0 0, 100% 0, 100% 100%, 2cqw 100%) }
+.hp i { position: absolute; inset: 0; transform-origin: left } .t .hp i { transform-origin: right }
+.hp .lag { background: #fff; transition: transform 1s .35s } .hp .bar { transition: transform .15s }
+.f .bar { background: linear-gradient(90deg, #d8330c, var(--f) 60%, var(--f2)) } .t .bar { background: linear-gradient(-90deg, #1766c4, var(--t) 60%, var(--t2)) }
+.hp b { position: absolute; inset: 0; font: 700 2.5cqw/2.9cqw var(--body); padding: 0 1.6cqw; font-variant-numeric: tabular-nums } .t .hp b { text-align: right }
+.low .hp { animation: alarm .5s infinite alternate } @keyframes alarm { to { border-color: #f22; box-shadow: inset 0 0 0 .5cqw #f22 } }
+.meta { font-size: 2.2cqw; line-height: 1.3; opacity: .95; font-variant-numeric: tabular-nums; min-height: 1.3em }
+.clock { text-align: center } .clock b { display: block; font: 400 8.4cqw/1 var(--title); font-variant-numeric: tabular-nums } .clock span { display: block; font-size: 2.1cqw; white-space: nowrap }
+.frenzy .clock { color: #ff4b3a; animation: pulse .5s infinite alternate } @keyframes pulse { to { transform: scale(1.1) } }
+
+/* 战线拉锯条 */
+.tug { top: 13.6%; left: 3%; right: 3%; height: 1.1cqw; background: var(--t); overflow: visible } .tug i { position: absolute; inset: 0 auto 0 0; background: var(--f); transition: width .5s } .tug i::after { content: ''; position: absolute; right: -1.2cqw; top: -.9cqw; width: 2.4cqw; height: 2.8cqw; background: #fff; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); filter: drop-shadow(0 0 1cqw #fff) }
+
+/* 排行榜 */
+.rank { top: 15.2%; display: flex; flex-direction: column; gap: .5cqw; width: 34cqw } .rank.f { left: 3% } .rank.t { right: 3%; align-items: flex-end }
+.rank div { display: flex; align-items: center; gap: 1cqw; font-size: 2.4cqw; line-height: 1.35; max-width: 100% } .rank.t div { flex-direction: row-reverse }
+.rank em { font: 400 2.8cqw/1 var(--title); font-style: normal; width: 2.6cqw; text-align: center } .rank div:first-child em { color: #ffd84a } .rank span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 17cqw } .rank i { font-style: normal; opacity: .8; font-variant-numeric: tabular-nums }
+.ava { width: 3.4cqw; height: 3.4cqw; border-radius: 50%; object-fit: cover; flex: none; display: grid; place-items: center; font-size: 2cqw; text-shadow: none; color: #1b1020 } .f .ava, .ava.f { background: var(--f2) } .t .ava, .ava.t { background: var(--t2) }
+
+/* 两侧兵种栏 */
+.roster { top: 24.5%; display: flex; flex-direction: column; gap: .7cqw; transition: opacity .25s, transform .25s } .roster.f { left: 1.2% } .roster.t { right: 1.2% }
+.card { position: relative; width: 11cqw; height: 8.3cqw; background: linear-gradient(135deg, #2a1420e0, #160d18d0); border-left: .7cqw solid var(--f) } .t .card { background: linear-gradient(-135deg, #0f2440e0, #0d1220d0); border-left: 0; border-right: .7cqw solid var(--t) }
+.card img { position: absolute; inset: -.4cqw 0 0; width: 100%; height: calc(100% - 1.6cqw); object-fit: contain } .card .g { position: absolute; top: .1cqw; font-size: 2.9cqw; line-height: 1.1 } .f .card .g { left: .4cqw } .t .card .g { right: .4cqw }
+.card .l { position: absolute; bottom: 0; left: 0; right: 0; text-align: center; font-size: 1.95cqw; line-height: 2.7cqw; background: #000a; white-space: nowrap; overflow: hidden } .card .n { position: absolute; top: .3cqw; font-size: 2.2cqw; line-height: 1; color: #fff; font-variant-numeric: tabular-nums } .f .card .n { right: .5cqw } .t .card .n { left: .5cqw }
+.card.hot { animation: hot .5s } @keyframes hot { 30% { transform: scale(1.18); filter: brightness(2) } }
+.cine .roster.f { opacity: 0; transform: translateX(-60%) } .cine .roster.t { opacity: 0; transform: translateX(60%) }
+
+/* 侧边小卡 */
+.chips { bottom: 23%; width: 46cqw; display: flex; flex-direction: column; gap: .7cqw } .chips.f { left: 1.2% } .chips.t { right: 1.2%; align-items: flex-end }
+.chip { display: flex; align-items: center; gap: 1cqw; padding: .4cqw 1.4cqw .4cqw .5cqw; font-size: 2.5cqw; line-height: 1.3; max-width: 100%; white-space: nowrap; animation: chipF .25s cubic-bezier(.2, 1.5, .4, 1) } .chips.f .chip { background: linear-gradient(90deg, #a83410f0, #a8341040) } .chips.t .chip { background: linear-gradient(-90deg, #0f5e8ef0, #0f5e8e40); flex-direction: row-reverse; padding: .4cqw .5cqw .4cqw 1.4cqw; animation-name: chipT }
+.chip img { width: 5.4cqw; height: 5.4cqw; object-fit: contain; margin: -1cqw 0 } .chip b { overflow: hidden; text-overflow: ellipsis; max-width: 17cqw; color: #fff } .chip em { font-style: normal; color: #ffe9a8 }
+@keyframes chipF { from { transform: translateX(-100%) } } @keyframes chipT { from { transform: translateX(100%) } }
+
+/* 底部引导 */
+.cta { left: 0; right: 0; bottom: 15.2%; text-align: center; font-size: 3.5cqw; transition: opacity .3s } .cta b { display: inline-block; font: 400 5.4cqw/1 var(--title); padding: .4cqw 1.7cqw; margin: 0 .3cqw; color: #1b1020; text-shadow: none } .cta b:nth-of-type(1) { background: var(--f2) } .cta b:nth-of-type(2) { background: var(--t2) } .cta small { display: block; font-size: 2.4cqw; opacity: .85; margin-top: .4cqw }
+.prep .cta { bottom: 16.5%; font-size: 4cqw } .prep .cta b { animation: pulse .6s infinite alternate }
+.tip { left: 0; right: 0; bottom: 12.8%; text-align: center; font-size: 2.5cqw } .tip img { height: 4.6cqw; vertical-align: middle; margin: -1cqw .3cqw } .tip u { text-decoration: none; color: #ffe08a; margin: 0 .8cqw }
+.net { left: 3%; bottom: 1%; font-size: 1.9cqw; opacity: .6 }
+
+/* 单位名牌 */
+.plate { left: 0; top: 0; will-change: transform; text-align: center; font-size: 2.3cqw; line-height: 1.2; white-space: nowrap } .plate span { display: inline-block; padding: 0 1cqw; background: #0009 } .plate.f span { color: var(--f2) } .plate.t span { color: var(--t2) } .plate i { display: block; height: .8cqw; width: 11cqw; margin: .2cqw auto 0; background: #0009 } .plate i::after { content: ''; display: block; height: 100%; width: calc(var(--hp) * 100%) } .plate.f i::after { background: var(--f) } .plate.t i::after { background: var(--t) }
+
+/* 登场文字 */
+.cinema { z-index: 3 !important; left: 0; right: 0; top: 42%; height: 0; visibility: hidden } .cinema.on { visibility: visible }
+.cinema .txt { position: absolute; display: flex; flex-direction: column; gap: .8cqw; opacity: 0 }
+.cinema .who { font-size: 3.4cqw; display: flex; align-items: center; gap: 1.2cqw; white-space: nowrap } .cinema .who b { max-width: 38cqw; overflow: hidden; text-overflow: ellipsis; background: #0009; padding: .2cqw 1.4cqw }
+.cinema .title { font: 400 9cqw/1.02 var(--title); letter-spacing: .03em; color: #fff; -webkit-text-stroke: 1.1cqw #1a0b10; paint-order: stroke fill; white-space: nowrap } .cinema .cnt { font: 400 8cqw/1 var(--title); color: #ffe45a; -webkit-text-stroke: 1cqw #1a0b10; paint-order: stroke fill } .cinema .job { font-size: 2.8cqw; line-height: 1.2 } .cinema .job s { text-decoration: none; background: #fff; color: #1b1020; text-shadow: none; padding: 0 1cqw; margin-right: 1cqw }
+.cinema.small.f .txt { right: 15cqw; align-items: flex-end; transform: translateY(-50%) } .cinema.small.t .txt { left: 15cqw; align-items: flex-start; transform: translateY(-50%) }
+.cinema.small .title { font-size: 7.4cqw } .cinema.small .cnt { font-size: 6cqw } .cinema.small .job { display: none } .cinema.small .who { font-size: 3cqw }
+.cinema.big .txt { left: 5cqw; right: 5cqw; align-items: flex-start; transform: translateY(-100%) } .cinema.big.t .txt { align-items: flex-end; text-align: right } .cinema.big .cnt { position: absolute; right: 0; bottom: 0; font-size: 13cqw } .cinema.big.t .cnt { right: auto; left: 0 }
+.cinema.king .title { font-size: 14.5cqw } .cinema.r7 .title { font-size: 12cqw }
+
+/* 大字播报 */
+.shout { left: 0; right: 0; top: 30%; text-align: center; pointer-events: none } .shout div { font: 400 21cqw/1 var(--title); -webkit-text-stroke: 2cqw #1a0b10; paint-order: stroke fill; animation: slam .45s cubic-bezier(.2, 1.6, .4, 1) both } .shout p { font-size: 4cqw; margin-top: 1cqw } .shout.out { opacity: 0; transition: opacity .3s } @keyframes slam { from { transform: scale(3.2) rotate(-6deg); opacity: 0 } }
+.vig { inset: 0; box-shadow: inset 0 0 22cqw 3cqw #ff1d00; opacity: 0; transition: opacity .4s } .frenzy .vig { opacity: .26 }
+
+/* 结算 */
+#hud:has(.result.on) :is(.roster, .cta, .tip, .rank, .chips) { opacity: 0 }
+.result { inset: 17% 5% auto; padding: 4cqw; display: none; flex-direction: column; gap: 1.6cqw; background: linear-gradient(160deg, #3a1208f2, #170a14f2); border: .6cqw solid var(--f) } .result.t { background: linear-gradient(160deg, #0b2d52f2, #0a0f22f2); border-color: var(--t) } .result.on { display: flex; animation: slam .4s both }
+.result h1 { font: 400 14cqw/1 var(--title); text-align: center } .result h2 { font: 400 5cqw/1.2 var(--title); text-align: center; color: #ffe08a } .result .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 3cqw } .result .row { display: flex; align-items: center; gap: 1.2cqw; font-size: 3cqw; line-height: 1.9 } .result .row .ava { width: 5cqw; height: 5cqw; font-size: 2.8cqw } .result .row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .result .foot { text-align: center; font-size: 3cqw; opacity: .85 }
+
+/* 调试面板（舞台外侧，不会被直播采集到） */
+#debug { position: fixed; right: 12px; top: 12px; width: 250px; max-height: calc(100vh - 24px); overflow: auto; padding: 12px; background: #17131f; color: #eee; font: 13px/1.5 system-ui, 'Noto Sans SC', sans-serif; border: 1px solid #3a3348; z-index: 9 } #debug h3 { font-size: 13px; margin: 8px 0 4px } #debug .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px } #debug button { font: inherit; padding: 4px 6px; background: #2b2438; color: #fff; border: 1px solid #514766; cursor: pointer; text-align: left } #debug button:hover { background: #40355a } #debug pre { font: 12px/1.45 ui-monospace, monospace; white-space: pre-wrap; margin-top: 8px }
+
+.en .card .l { font-size: 1.62cqw; letter-spacing: -.02em }

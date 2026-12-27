@@ -1,0 +1,26 @@
+{
+  "name": "forge-vs-tide",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "bridge": "node server/bridge.mjs",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource/noto-sans-sc": "^6.0.0",
+    "@fontsource/zcool-qingke-huangyou": "^6.0.0",
+    "three": "^0.188.0",
+    "tiktok-live-connector": "^2.6.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
