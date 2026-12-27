@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { FACTIONS, type Side } from '../config/units'
 
-const HOT = [new THREE.Color('#ff8a24').multiplyScalar(1.7), new THREE.Color('#2fe6ff').multiplyScalar(1.4)]
+export const HOT = [new THREE.Color('#ff8a24').multiplyScalar(1.7), new THREE.Color('#2fe6ff').multiplyScalar(1.4)]
 const WHITE = new THREE.Color(1.6, 1.5, 1.3)
 const MAX_P = 2600, MAX_S = 260, MAX_R = 64, MAX_B = 40
 const o = new THREE.Object3D(), c = new THREE.Color(), up = new THREE.Vector3(0, 1, 0)
@@ -28,7 +28,8 @@ export class Fx {
   private ringMesh: THREE.InstancedMesh
   private beamMesh: THREE.InstancedMesh
 
-  constructor() {
+  /** floor：粒子落地高度；舞台里没有地面 */
+  constructor(private floor = 0.1, gain = 1) {
     const g = this.pGeo = new THREE.InstancedBufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3])
     this.aPos = new THREE.InstancedBufferAttribute(this.pos, 4).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute
@@ -37,7 +38,7 @@ export class Fx {
     const pm = new THREE.Mesh(g, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       vertexShader: 'attribute vec4 iPos,iCol; varying vec2 vP; varying vec4 vC; void main(){ vP=position.xy; vC=iCol; vec4 v=modelViewMatrix*vec4(iPos.xyz,1.); v.xy+=position.xy*iPos.w*(.35+.65*iCol.a); gl_Position=projectionMatrix*v; }',
-      fragmentShader: 'varying vec2 vP; varying vec4 vC; void main(){ float d=length(vP); if(d>1.) discard; float a=pow(1.-d,1.6); gl_FragColor=vec4(vC.rgb*(a*.7+pow(a,5.)*.8)*min(1.,vC.a*1.8),1.); }',
+      fragmentShader: 'varying vec2 vP; varying vec4 vC; void main(){ float d=length(vP); if(d>1.) discard; float a=pow(1.-d,1.6); gl_FragColor=vec4(vC.rgb*(a*.7+pow(a,5.)*.8)*min(1.,vC.a*1.8)*' + gain.toFixed(2) + ',1.); }',
     }))
     pm.frustumCulled = false
     const add = (side: THREE.Side, tex?: THREE.Texture) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side, map: tex ?? null })
@@ -93,7 +94,7 @@ export class Fx {
         continue
       }
       vel[k + 1] -= vel[k + 3] * dt
-      pos[k] += vel[k] * dt; pos[k + 1] = Math.max(0.1, pos[k + 1] + vel[k + 1] * dt); pos[k + 2] += vel[k + 2] * dt
+      pos[k] += vel[k] * dt; pos[k + 1] = Math.max(this.floor, pos[k + 1] + vel[k + 1] * dt); pos[k + 2] += vel[k + 2] * dt
       col[k + 3] = life[i * 2] / life[i * 2 + 1]
       i++
     }

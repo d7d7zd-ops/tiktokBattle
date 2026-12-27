@@ -4,7 +4,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { Audio } from './audio'
-import { CINEMA, CinemaQueue } from './cinema/queue'
+import { CINEMA, CinemaQueue, panelLayout } from './cinema/queue'
 import { MAP } from './config/game'
 import { SOURCES } from './config/gifts'
 import { FACTIONS, ROLES, type Role, type Side } from './config/units'
@@ -13,7 +13,7 @@ import { DemoCrowd, connectLive, type LiveEvent } from './game/live'
 import { ArmyRenderer } from './render/army'
 import { CameraDirector } from './render/camera'
 import { Fx } from './render/fx'
-import { AnimatedMesh, TIME } from './render/material'
+import { AnimatedMesh, TIME, studioEnvironment } from './render/material'
 import { CinematicStage } from './render/stage'
 import { World } from './render/world'
 import { FLY_Y, type SimEvent, type Unit } from './sim/sim'
@@ -35,7 +35,9 @@ renderer.info.autoReset = false
 const scene = new THREE.Scene()
 scene.background = new THREE.Color('#0c0a16')
 scene.fog = new THREE.Fog('#0c0a16', 170, 330)
-scene.add(new THREE.HemisphereLight('#c9d8ff', '#6b4a55', 1.55))
+const environment = studioEnvironment(renderer)
+scene.environment = environment; scene.environmentIntensity = 0.5
+scene.add(new THREE.HemisphereLight('#c9d8ff', '#6b4a55', 0.95))
 const sun = new THREE.DirectionalLight('#fff0dc', 2.5)
 sun.castShadow = true
 sun.shadow.mapSize.set(2048, 2048)
@@ -45,7 +47,7 @@ scene.add(sun, sun.target)
 
 const world = new World(), army = new ArmyRenderer(), fx = new Fx(), director = new CameraDirector()
 scene.add(world.group, army.group, fx.group)
-const stage = new CinematicStage(army.geometries)
+const stage = new CinematicStage(environment)
 const audio = new Audio()
 
 const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 })
@@ -69,7 +71,8 @@ function makeIcons() {
   const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true })
   r.setSize(192, 192); r.toneMapping = THREE.NeutralToneMapping
   const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(20, 1, 1, 200)
-  s.add(new THREE.HemisphereLight('#ffffff', '#8a7088', 1.7))
+  s.environment = studioEnvironment(r); s.environmentIntensity = 0.7
+  s.add(new THREE.HemisphereLight('#ffffff', '#8a7088', 1))
   const l = new THREE.DirectionalLight('#fff4e2', 2.4); l.position.set(4, 8, 9); s.add(l)
   const out = army.geometries.map((row, side) => row.map(g => {
     const m = new AnimatedMesh(g, side as Side, 1); m.count = 1
@@ -94,13 +97,14 @@ const cinema = new CinemaQueue(
   p => {
     audio.fanfare(p.side, p.role)
     const spec = CINEMA[p.role]
-    if (spec.follow > 0) director.queueFollow(findUnit(p.unitId), spec.follow)
-    if (p.role >= 7) director.startFollow(findUnit(p.unitId), 0.1)
+    // 战斗中只有巨像/君王才短暂跟随，而且用中景，战线始终在画面里
+    if (spec.follow > 0 && (!p.low || p.role >= 7)) director.queueFollow(findUnit(p.unitId), p.low ? spec.follow * 0.6 : spec.follow)
+    if (p.role >= 7 && !p.low) director.startFollow(findUnit(p.unitId), 0.1)
   },
   () => {},
   c => hud.chip(c.side, c.role, c.users, c.count),
 )
-stage.onSlam = p => { director.addShake(0.25 + p.role * 0.12); audio.boom(0.5 + p.role * 0.08) }
+stage.onSlam = (p, power) => { director.addShake(power * (p.low ? 0.45 : 0.9)); audio.boom(0.5 + power * 0.7) }
 
 // ———————————————— 游戏流程 ————————————————
 const demo = new DemoCrowd(e => game.handle(e))
@@ -108,7 +112,7 @@ const lowWarned = [false, false]
 let slowmo = 0
 const game = new Game(cinema, {
   phase(p) {
-    hud.setPhase(p === 'prep', false)
+    hud.setPhase(p === 'prep', false); cinema.low = p === 'battle'
     if (p === 'prep') { hud.hideResult(); fx.clear(); director.setMode('overview'); demo.newRound(); lowWarned.fill(false) }
     if (p === 'battle') { director.setMode('front'); hud.shout(tr('fight'), `${FACTIONS[0].name[lang]}  VS  ${FACTIONS[1].name[lang]}`, '#ffe45a'); audio.boom(1.4); director.addShake(0.8) }
     if (p === 'ending') {
@@ -153,6 +157,13 @@ function onSim(e: SimEvent) {
       if (u.role >= 6) { fx.explode(u.x, 2, u.z, k, u.radius * 2.6); director.addShake(u.role * 0.1); audio.boom(1.3) }
       break
     }
+    case 'revive': {
+      const u = e.unit
+      fx.beam(u.x, u.z, u.radius * 1.1, 30, u.side, 1.2); fx.ring(u.x, u.z, u.radius * 4, u.side, 0.9); fx.ring(u.x, u.z, u.radius * 2.5, u.side, 0.6); fx.burst(u.x, 1, u.z, u.side, 40, 12, 0.9)
+      director.addShake(0.4); audio.fanfare(u.side, u.role)
+      hud.chip(u.side, u.role, [u.owner || ROLES[u.role].names[u.side][lang]], 1, tr('revive'))
+      break
+    }
     case 'nova': {
       const u = e.unit
       for (let i = 0; i < 3; i++) setTimeout(() => fx.ring(u.x, u.z, e.r * (0.6 + i * 0.25), u.side, 0.8), i * 110)
@@ -179,14 +190,14 @@ const world_low = game.sim.baseHp[0] * 0.3
 // ———————————————— 名牌 ————————————————
 const v = new THREE.Vector3()
 function updatePlates() {
-  const cur = cinema.current, list: Plate[] = []
-  if (!(cur && CINEMA[cur.role].panel >= 0.29) && (game.phase === 'prep' || game.phase === 'battle')) {
+  const cur = cinema.current, bottom = cur ? 100 - panelLayout(cur.role, cur.low).h * 100 - 3 : 80, list: Plate[] = []
+  if (!(cur && !cur.low && CINEMA[cur.role].panel >= 0.29) && (game.phase === 'prep' || game.phase === 'battle')) {
     const seen = new Set<string>()
     const add = (u: Unit, boss: boolean) => {
       const h = ROLES[u.role].height * u.scale + (ROLES[u.role].fly ? FLY_Y : 0)
       v.set(u.x, h + 1, u.z).project(director.camera)
       const x = (v.x * 0.5 + 0.5) * 100, y = (0.5 - v.y * 0.5) * 100
-      if (x < 6 || x > 94 || y < 22 || y > 80) return
+      if (x < 6 || x > 94 || y < 22 || y > (cur?.low ? Math.min(80, bottom) : 80)) return
       list.push({ x, y, name: u.owner, side: u.side, hp: u.hp / u.maxHp, boss })
     }
     for (const u of game.sim.units) if (!u.dead && u.role >= 7 && list.length < 8) { add(u, true); seen.add(u.owner) }
@@ -212,7 +223,9 @@ function frame(now: number) {
   const cur = cinema.current
   // 巨型单位亮相时战场进入慢动作
   let scale = 1
-  if (cur && cur.role >= 7 && cur.t < 0.55) scale = cur.role === 8 ? 0.35 : 0.6
+  if (cur && !cur.low && cur.role >= 7 && cur.t < 0.55) scale = cur.role === 8 ? 0.35 : 0.6
+  // 战斗中不拖慢战局，只在君王登场的重击瞬间顿一下
+  if (cur && cur.low && cur.role === 8 && cur.t > 0.26 && cur.t < 0.34) scale = 0.4
   if (slowmo > 0) { slowmo -= dt; scale = 0.25 }
   const sdt = dt * scale
   TIME.value += sdt
@@ -230,15 +243,16 @@ function frame(now: number) {
   world.update(dt, sim.front, sim.frenzy ? 1 : 0, sim.baseHp)
   army.sync(sim, acc / STEP)
   fx.update(sdt)
-  const panelBig = !!cur && CINEMA[cur.role].panel >= 0.29 && cur.t < 0.86
-  director.update(dt, sim, panelBig)
+  const panelBig = !!cur && !cur.low && CINEMA[cur.role].panel >= 0.29 && cur.t < 0.86
+  director.update(dt, sim, panelBig, cur?.low && cur.t < 0.9 ? panelLayout(cur.role, true).h : 0)
   const c = director.target
   sun.target.position.set(0, 0, c.z); sun.position.set(-38, 96, c.z + 40)
   audio.drums(game.phase === 'battle' ? (sim.frenzy ? 1.7 : 1 + Math.min(0.5, (sim.alive[0] + sim.alive[1]) / 400)) : 0)
 
   renderer.info.reset()
   composer.render(dt)
-  stage.update(cur)
+  stage.update(cur, dt)
+  if (!cur) stage.warmUp()
   if (cur) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(stage.scene, stage.camera); renderer.autoClear = true }
 
   hud.cinema(cur)

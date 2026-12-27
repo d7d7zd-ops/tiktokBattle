@@ -1,5 +1,5 @@
 import { GAME, MAP } from '../config/game'
-import { ROLES, damageMul, type Role, type Side } from '../config/units'
+import { REVIVE_FROM, REVIVE_HP, ROLES, damageMul, type Role, type Side } from '../config/units'
 import { COLS, FlowField, ROWS, baseZ, cellOf, forward, lineBlocked } from './flow'
 import { layoutFormation } from './formation'
 
@@ -25,6 +25,10 @@ export interface Unit {
   slotX: number; slotD: number
   batch: Batch | null
   skillCool: number
+  /** 已用掉复苏机会 */
+  revived: boolean
+  /** 无敌剩余时间（复苏时） */
+  guard: number
 }
 
 /** 一批同时出发的部队，整体推进保持阵型 */
@@ -39,6 +43,7 @@ export type SimEvent =
   | { type: 'shot'; from: Unit; x: number; y: number; z: number; dur: number }
   | { type: 'hit'; x: number; y: number; z: number; role: Role; side: Side; splash: number; heavy: boolean }
   | { type: 'death'; unit: Unit; killer: Unit | null }
+  | { type: 'revive'; unit: Unit }
   | { type: 'nova'; unit: Unit; r: number }
   | { type: 'baseHit'; side: Side }
   | { type: 'baseShot'; side: Side; x: number; y: number; z: number }
@@ -51,6 +56,7 @@ export const FLY_Y = 6.5
 const PREP_FRONT = 19
 const STAGE_FRONT = 38
 const tmp = { x: 0, z: 0 }
+const capFor = (role: Role) => role >= 5 ? Infinity : role >= 2 ? GAME.paidCap : GAME.unitCap
 
 export class Sim {
   units: Unit[] = []
@@ -82,7 +88,7 @@ export class Sim {
     let lead: Unit | null = null
     const add = (elite: boolean, n: number) => {
       for (let i = 0; i < n; i++) {
-        if (role < 5 && this.alive[side] >= GAME.unitCap) { // 高价兵种不受上限约束，送了立刻出场
+        if (this.alive[side] >= capFor(role)) { // 高价兵种不受上限约束，送了立刻出场
           this.reserve(side, role, owner, elite, n - i)
           return
         }
@@ -120,7 +126,7 @@ export class Sim {
       hp: def.hp * p, maxHp: def.hp * p, dmg: def.dmg * p, radius: def.radius * scale, scale,
       staged: true, target: null, think: this.rand() * 0.4, cool: this.rand() * 0.4, attackT: 9, attackBase: false,
       move: 0, stride: this.rand() * 6, flash: 0, age: 0, dead: false, deadT: 0,
-      slotX: 0, slotD: 0, batch: null, skillCool: 5,
+      slotX: 0, slotD: 0, batch: null, skillCool: 5, revived: false, guard: 0,
     }
     this.units.push(u)
     this.alive[side]++
@@ -171,7 +177,7 @@ export class Sim {
   private refill() {
     for (const side of [0, 1] as Side[]) {
       const q = this.reserves[side]
-      for (let k = 0; k < 4 && q.length && this.alive[side] < GAME.unitCap; k++) {
+      for (let k = 0; k < 4 && q.length && this.alive[side] < capFor(q[0].role); k++) {
         const r = q[0]
         this.spawn(side, r.role, r.owner, r.elite)
         if (--r.n <= 0) q.shift()
@@ -232,6 +238,7 @@ export class Sim {
     u.px = u.x; u.pz = u.z; u.pheading = u.heading
     u.age += dt; u.attackT += dt
     u.flash = Math.max(0, u.flash - dt * 6)
+    u.guard = Math.max(0, u.guard - dt)
     if (u.dead) { u.deadT += dt; return }
     const def = ROLES[u.role], fwd = forward(u.side)
     let vx = 0, vz = 0, face = fwd < 0 ? Math.PI : 0
@@ -336,11 +343,16 @@ export class Sim {
   }
 
   private damage(t: Unit, amount: number, from: Unit | null) {
-    if (t.dead) return
+    if (t.dead || t.guard > 0) return
     t.hp -= amount * (this.frenzy ? 2 : 1)
     // 按伤害占比闪白：巨型单位持续挨打时不会一直亮成白块
     t.flash = Math.max(t.flash, Math.min(1, 0.12 + amount / t.maxHp * 6))
     if (t.hp > 0) return
+    if (t.role >= REVIVE_FROM && !t.revived) {
+      t.revived = true; t.hp = t.maxHp * REVIVE_HP; t.guard = 1.6
+      this.events.push({ type: 'revive', unit: t })
+      return
+    }
     t.dead = true; t.deadT = 0
     this.alive[t.side]--
     this.kills[1 - t.side]++

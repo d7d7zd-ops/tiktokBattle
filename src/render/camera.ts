@@ -19,6 +19,7 @@ export class CameraDirector {
   private pendingFollow: { unit: Unit; dur: number } | null = null
   private shake = 0
   private t = 0
+  private lift = 0
   private baseSide: 0 | 1 = 0
 
   /** 演出面板播放期间镜头先飞到位，面板一收就是主角特写 */
@@ -30,11 +31,16 @@ export class CameraDirector {
   get following() { return this.follow }
   get target() { return this.cur }
 
-  update(dt: number, sim: Sim, cinematicActive: boolean) {
+  update(dt: number, sim: Sim, cinematicActive: boolean, bottomPanel = 0) {
     this.t += dt
     const want: Pose = { x: 0, y: 0, z: 0, dist: 150, pitch: 0.92, yaw: 0 }
     let omega = 2.2
-    if (this.pendingFollow && !cinematicActive) { this.startFollow(this.pendingFollow.unit, this.pendingFollow.dur); this.pendingFollow = null }
+    if (this.pendingFollow && sim.fighting) {
+      // 战斗中不为登场拉走镜头：等主角杀到战线附近再给特写，对抗始终在画面里
+      const { unit, dur } = this.pendingFollow
+      if (unit.dead) this.pendingFollow = null
+      else if (Math.abs(unit.z - sim.front) < 17) { this.startFollow(unit, dur); this.pendingFollow = null }
+    } else if (this.pendingFollow && !cinematicActive) { this.startFollow(this.pendingFollow.unit, this.pendingFollow.dur); this.pendingFollow = null }
     const f = this.follow
     if (f && (this.mode === 'front' || this.mode === 'overview')) {
       if (!cinematicActive) this.followT -= dt
@@ -42,7 +48,8 @@ export class CameraDirector {
       const def = ROLES[f.role], h = def.height * f.scale
       want.x = f.x * 0.8; want.y = (def.fly ? 6 : h * 0.4); want.z = f.z
       want.dist = 26 + h * 4.6; want.pitch = 0.6
-      want.yaw = (f.side === 0 ? 1.2 : 0.45) + Math.sin(this.t * 0.5) * 0.12
+      if (sim.fighting) { want.dist = 74 + h * 1.6; want.pitch = 0.76; want.z = f.z * 0.45 + sim.front * 0.55; want.x = f.x * 0.4 }
+      want.yaw = sim.fighting ? 0.25 : (f.side === 0 ? 1.2 : 0.45) + Math.sin(this.t * 0.5) * 0.12
       omega = 4
     } else if (this.mode === 'overview') {
       // 准备阶段：两军对垒全景，缓慢摇移
@@ -58,6 +65,10 @@ export class CameraDirector {
       want.z = this.baseSide === 0 ? 46 : -46; want.y = 4; want.dist = 74; want.pitch = 0.55; want.yaw = Math.sin(this.t * 0.4) * 0.25; omega = 2.4
     } else { want.dist = 185; want.yaw = 0.3; omega = 1.2 }
 
+    // 底部有演出横幅时，把战线推到画面上半部，谁都不挡谁
+    if (bottomPanel > 0 || this.lift > 0.001) this.lift += (bottomPanel - this.lift) * Math.min(1, dt * 3.5)
+    if (this.mode === 'front') want.z += want.dist * 0.05
+
     for (const k of Object.keys(want) as (keyof Pose)[]) {
       // 临界阻尼弹簧
       const x = this.cur[k] - want[k], tmp = (this.vel[k] + omega * x) * dt, e = Math.exp(-omega * dt)
@@ -71,6 +82,7 @@ export class CameraDirector {
       c.x + Math.sin(c.yaw) * h + Math.sin(this.t * 47) * s,
       c.y + Math.sin(c.pitch) * c.dist + Math.sin(this.t * 53 + 1) * s,
       c.z + Math.cos(c.yaw) * h)
+    this.camera.setViewOffset(9, 16, 0, this.lift * 0.42 * 16, 9, 16)
     this.camera.lookAt(c.x + Math.sin(this.t * 41) * s * 0.5, c.y, c.z)
   }
 }

@@ -4,13 +4,13 @@ import type { Role, Side } from '../config/units'
 export const CINEMA: { panel: number; dur: number; follow: number }[] = [
   { panel: 0, dur: 0, follow: 0 },      // 0/1 档数量巨大，走侧边滚动小卡，不占主舞台
   { panel: 0, dur: 0, follow: 0 },
-  { panel: 0.13, dur: 1.5, follow: 0 },
-  { panel: 0.17, dur: 1.7, follow: 0 },
-  { panel: 0.22, dur: 2.1, follow: 0 },
-  { panel: 0.29, dur: 2.7, follow: 2 },
-  { panel: 0.36, dur: 3.2, follow: 2.4 },
-  { panel: 0.46, dur: 4.0, follow: 3.2 },
-  { panel: 0.64, dur: 5.6, follow: 4.5 },
+  { panel: 0.15, dur: 2.2, follow: 0 },
+  { panel: 0.18, dur: 2.4, follow: 0 },
+  { panel: 0.23, dur: 2.9, follow: 0 },
+  { panel: 0.29, dur: 3.4, follow: 1.6 },
+  { panel: 0.37, dur: 4.0, follow: 2 },
+  { panel: 0.47, dur: 5.0, follow: 2.6 },
+  { panel: 0.64, dur: 6.8, follow: 3.4 },
 ]
 
 export interface Cinematic {
@@ -27,6 +27,20 @@ export interface Playing extends Cinematic {
   t: number
   speed: number
   leaving: boolean
+  /** 战斗阶段：贴底小画幅 */
+  low: boolean
+}
+
+/** 战斗中的演出：贴在屏幕最下方的横幅，不遮挡战线 */
+export const BATTLE_PANEL = [0, 0, 0.12, 0.135, 0.16, 0.19, 0.23, 0.28, 0.34]
+const BOTTOM_MARGIN = 0.02
+
+export interface PanelLayout { h: number; cy: number; big: boolean }
+/** 面板布局（屏幕比例）。准备阶段居中大画幅；战斗阶段贴底、图文左右分栏 */
+export function panelLayout(role: Role, low: boolean): PanelLayout {
+  if (!low) return { h: CINEMA[role].panel, cy: 0.42, big: CINEMA[role].panel >= 0.29 }
+  const h = BATTLE_PANEL[role]
+  return { h, cy: 1 - BOTTOM_MARGIN - h / 2, big: false }
 }
 
 const OUTRO = 0.86
@@ -44,6 +58,8 @@ const MIN_SHOW = 0.45
 export class CinemaQueue {
   queue: Cinematic[] = []
   current: Playing | null = null
+  /** 战斗进行中 → 新演出使用贴底布局 */
+  low = false
   private now = 0
 
   constructor(private onStart: (c: Playing) => void, private onEnd: (c: Playing) => void, private onDowngrade: (c: Cinematic) => void) {}
@@ -94,7 +110,7 @@ export class CinemaQueue {
       let k = 0
       for (let i = 1; i < this.queue.length; i++) if (this.priority(this.queue[i]) > this.priority(this.queue[k])) k = i
       const [c] = this.queue.splice(k, 1)
-      this.current = { ...c, t: 0, speed: this.speedFor(c.role), leaving: false }
+      this.current = { ...c, t: 0, speed: this.speedFor(c.role), leaving: false, low: this.low }
       this.onStart(this.current)
     }
   }

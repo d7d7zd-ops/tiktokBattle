@@ -1,17 +1,19 @@
 export const GAME = {
   prepTime: 40,
-  battleTime: 300,
+  battleTime: 480,
   /** 最后 N 秒进入狂热：全员伤害翻倍 */
   frenzyTime: 60,
   resultTime: 14,
-  baseHp: 60000,
+  baseHp: 420000,
   /** 每方同时在场上限，超出进入预备队，阵亡后自动补上 */
-  unitCap: 170,
+  unitCap: 150,
+  /** 付费兵种的在场上限；高价兵种（飞行及以上）不受限 */
+  paidCap: 210,
   /** 连击送礼每满 N 组合成一组精英 */
   eliteEvery: 10,
   elitePower: 3.2,
   /** 已加入玩家的小兵自动补员 */
-  waveInterval: 9,
+  waveInterval: 11,
   wavePlayers: 6,
 }
 

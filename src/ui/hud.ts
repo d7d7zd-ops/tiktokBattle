@@ -1,7 +1,7 @@
 import '@fontsource/zcool-qingke-huangyou/400.css'
 import '@fontsource/noto-sans-sc/700.css'
 import './style.css'
-import { CINEMA, type Playing } from '../cinema/queue'
+import { panelLayout, type Playing } from '../cinema/queue'
 import { GAME } from '../config/game'
 import { SOURCES } from '../config/gifts'
 import { FACTIONS, ROLES, type Role, type Side } from '../config/units'
@@ -99,23 +99,26 @@ export class Hud {
 
   pulse(side: Side, role: Role) { const c = this.teams[side].cards[role]; c.classList.remove('hot'); void c.offsetWidth; c.classList.add('hot') }
 
-  chip(side: Side, role: Role, users: string[], count: number) {
+  chip(side: Side, role: Role, users: string[], count: number, note = '') {
     const box = this.teams[side].chips
     while (box.children.length >= 3) box.firstElementChild!.remove()
     const d = el('chip', box), i = el('', d, 'img') as HTMLImageElement
     i.src = this.icons[side][role]
     text(el('', d, 'b'), users[0] + (users.length > 1 ? etc(users.length) : ''))
-    text(el('', d, 'em'), role === 0 ? tr('joined') : `${role === 1 ? '❤️' : SOURCES[role].icon}${ROLES[role].names[side][lang]}${count > 1 ? '×' + count : ''}`)
+    text(el('', d, 'em'), note || (role === 0 ? tr('joined') : `${role === 1 ? '❤️' : SOURCES[role].icon}${ROLES[role].names[side][lang]}${count > 1 ? '×' + count : ''}`))
     setTimeout(() => d.remove(), 2600)
   }
 
   /** 每帧按演出进度驱动，所以加速/抢占时文字与角色始终同步 */
   cinema(p: Playing | null) {
     const on = !!p
-    this.cine.classList.toggle('on', on); this.root.classList.toggle('cine', on && CINEMA[p!.role].panel >= 0.2)
-    if (!p) return
-    const { role, side, t } = p, panel = CINEMA[role].panel, big = panel >= 0.29
-    const cls = `cinema on ${K[side]} ${big ? 'big' : 'small'} ${role === 8 ? 'king' : ''} r${role}`
+    const L = p ? panelLayout(p.role, p.low) : null
+    this.cine.classList.toggle('on', on)
+    this.root.classList.toggle('cine', on && !p!.low && L!.h >= 0.2); this.root.classList.toggle('cine-low', on && p!.low && p!.t < 0.9); this.root.classList.toggle('cine-tall', on && p!.low && p!.t < 0.9 && L!.h > 0.2)
+    if (!p || !L) return
+    const { role, side, t } = p, panel = L.h, big = L.big
+    this.cine.style.top = `${L.cy * 100}%`
+    const cls = `cinema on ${K[side]} ${big ? 'big' : 'small'} ${p.low ? 'low' : ''} ${role === 8 ? 'king' : ''} r${role}`
     if (this.cine.className !== cls) this.cine.className = cls
     const user = p.users[0] + (p.users.length > 1 ? etc(p.users.length) : '')
     if (this.who.dataset.k !== user + role) { this.who.dataset.k = user + role; this.who.replaceChildren(); text(el('', this.who, 'b'), user); this.who.append(`${SOURCES[role].icon} ${tr('sent')}`) }
@@ -123,7 +126,7 @@ export class Hud {
     text(this.cnt, p.count > 1 ? '×' + p.count : '')
     const j = `${ROLES[role].job[lang]}|${tr('beats')} ${ROLES[role].beats.map(b => ROLES[b].job[lang]).join(' · ')}`
     if (this.job.dataset.k !== j) { this.job.dataset.k = j; this.job.replaceChildren(); text(el('', this.job, 's'), ROLES[role].job[lang]); this.job.append(j.split('|')[1]) }
-    const at = role >= 8 ? 0.34 : role >= 7 ? 0.28 : 0.16, inn = Math.min(1, Math.max(0, (t - at) / 0.09)), out = Math.min(1, Math.max(0, (t - 0.86) / 0.1))
+    const at = [0, 0, 0.16, 0.16, 0.16, 0.2, 0.2, 0.26, 0.32][role], inn = Math.min(1, Math.max(0, (t - at) / 0.09)), out = Math.min(1, Math.max(0, (t - 0.86) / 0.1))
     this.cineTxt.style.opacity = String(Math.min(inn * 2, 1 - out))
     const dx = (side === 0 ? -1 : 1) * ((1 - inn) ** 2 * 60 - out * out * 60) * (big ? 1 : -1)
     if (big) { this.cineTxt.style.top = `${panel * 50 - 2.6}cqh`; this.cineTxt.style.transform = `translate(${dx}cqw,-100%)` }

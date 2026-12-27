@@ -11,6 +11,7 @@ const T = {
   joined: { zh: '加入战场', en: 'joined' }, liked: { zh: '点赞召唤', en: 'liked in' }, sent: { zh: '召唤', en: 'summons' },
   etc: { zh: (n: number) => ` 等${n}人`, en: (n: number) => ` +${n - 1}` },
   beats: { zh: '克制', en: 'beats' }, streak: { zh: '连胜', en: 'WIN STREAK' }, mvp: { zh: '本局功臣', en: 'TOP CONTRIBUTORS' }, next: { zh: '后下一局', en: ' to next round' },
+  revive: { zh: '浴血复苏！', en: 'REVIVED!' },
   reserve: { zh: '预备队', en: 'RESERVE' }, squad: { zh: '组', en: 'x' }, elite: { zh: '精英', en: 'ELITE' }, idle: { zh: '虚位以待', en: 'Be the first' },
 } as const
 type Plain = { [K in keyof typeof T]: (typeof T)[K]['zh'] extends string ? K : never }[keyof typeof T]

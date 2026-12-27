@@ -11,7 +11,9 @@ const army = (counts: number[]) => counts.flatMap((n, role) => Array.from({ leng
 /** 返回胜方剩余血量占比（0 方为正，1 方为负） */
 function duel(a: [Role, number], b: [Role, number], seed: number) {
   const s = new Sim(rng(seed))
-  s.summon(0, a[0], 'a', a[1]); s.summon(1, b[0], 'b', b[1])
+  // 逐组召唤 = 不同观众各送一份；一次送 10 份会合成精英，是另一种玩法
+  for (let i = 0; i < a[1]; i++) s.summon(0, a[0], 'a')
+  for (let i = 0; i < b[1]; i++) s.summon(1, b[0], 'b')
   s.startBattle()
   for (let i = 0; i < 20 * 90 && s.alive[0] && s.alive[1]; i++) s.step(0.05)
   const left = (side: Side) => s.units.filter(u => u.side === side && !u.dead).reduce((n, u) => n + u.hp, 0)
@@ -54,7 +56,7 @@ describe('战斗', () => {
     for (let a = 0; a < 9; a++) for (const b of ROLES[a].beats) {
       const base = Math.max(value[a], value[b], 900)
       const na = Math.max(1, Math.round(base / value[a])), nb = Math.max(1, Math.round(base / value[b]))
-      const cap = (n: number) => Math.min(n, 9)
+      const cap = (n: number) => Math.min(n, 14)
       const r = [1, 2, 3].map(seed => (duel([a as Role, cap(na)], [b, cap(nb)], seed) - duel([b, cap(nb)], [a as Role, cap(na)], seed)) / 2)
       const m = r.reduce((x, y) => x + y) / 3
       table.push(`${ROLES[a].job.zh}×${cap(na)} → ${ROLES[b].job.zh}×${cap(nb)}: ${m.toFixed(2)}`)

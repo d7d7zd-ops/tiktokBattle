@@ -93,7 +93,7 @@ export class Game {
   /** 定期让已加入的玩家自动补兵；一方没人时由守军顶上，战场不会冷场 */
   private sendWave() {
     for (const side of [0, 1] as Side[]) {
-      if (this.sim.reserveCount(side) > 0) continue
+      if (this.sim.reserveCount(side) > 0 || this.sim.alive[side] > GAME.unitCap * 0.7) continue
       const list = this.roster.sample(side, GAME.wavePlayers)
       for (const p of list) this.sim.summon(side, 0, p.name)
       for (let i = list.length; i < 2; i++) this.sim.summon(side, 0, '')

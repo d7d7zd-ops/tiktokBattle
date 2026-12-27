@@ -69,6 +69,12 @@ html, body { height: 100%; background: #08060d; overflow: hidden }
 .cinema.big .txt { left: 5cqw; right: 5cqw; align-items: flex-start; transform: translateY(-100%) } .cinema.big.t .txt { align-items: flex-end; text-align: right } .cinema.big .cnt { position: absolute; right: 0; bottom: 0; font-size: 13cqw } .cinema.big.t .cnt { right: auto; left: 0 }
 .cinema.king .title { font-size: 14.5cqw } .cinema.r7 .title { font-size: 12cqw }
 
+/* 战斗中的贴底横幅：引导语让位，文字更紧凑 */
+#hud::after { transition: opacity .2s } #hud.cine-low::after { opacity: 0 }
+.cta, .tip, .chips { transition: opacity .2s, transform .3s } .cine-low :is(.cta, .tip) { opacity: 0 } .cine-tall .chips { transform: translateY(-16cqh) }
+.cinema.small.low .who { font-size: 3.2cqw } .cinema.small.low.f .txt { right: 4cqw } .cinema.small.low.t .txt { left: 4cqw }
+.cinema.low.r6 .title { font-size: 9cqw } .cinema.low.r7 .title { font-size: 10cqw } .cinema.low.r8 .title { font-size: 11cqw } .cinema.low:is(.r6, .r7, .r8) .job { display: block }
+
 /* 大字播报 */
 .shout { left: 0; right: 0; top: 30%; text-align: center; pointer-events: none } .shout div { font: 400 21cqw/1 var(--title); -webkit-text-stroke: 2cqw #1a0b10; paint-order: stroke fill; animation: slam .45s cubic-bezier(.2, 1.6, .4, 1) both } .shout p { font-size: 4cqw; margin-top: 1cqw } .shout.out { opacity: 0; transition: opacity .3s } @keyframes slam { from { transform: scale(3.2) rotate(-6deg); opacity: 0 } }
 .vig { inset: 0; box-shadow: inset 0 0 22cqw 3cqw #ff1d00; opacity: 0; transition: opacity .4s } .frenzy .vig { opacity: .26 }

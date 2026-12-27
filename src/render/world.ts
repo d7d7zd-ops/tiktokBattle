@@ -1,39 +1,7 @@
 import * as THREE from 'three'
 import { MAP } from '../config/game'
-import { AnimatedMesh, TIME } from './material'
+import { AnimatedMesh, TIME, noiseTexture } from './material'
 import { baseGeometry, propGeometry } from './models'
-
-/** 预烘焙可平铺噪声：R=分形噪声 G=龟裂边缘 B=水波焦散。比逐像素算噪声便宜得多 */
-function noiseTexture(size = 256) {
-  let seed = 7
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  const lattice = (n: number) => { const g = Array.from({ length: n * n }, rnd); return (x: number, y: number) => {
-    const X = x * n, Y = y * n, i = Math.floor(X), j = Math.floor(Y), f = X - i, h = Y - j, s = f * f * (3 - 2 * f), t = h * h * (3 - 2 * h)
-    const v = (a: number, b: number) => g[(b % n) * n + a % n]
-    return (v(i, j) * (1 - s) + v(i + 1, j) * s) * (1 - t) + (v(i, j + 1) * (1 - s) + v(i + 1, j + 1) * s) * t
-  } }
-  const oct = [4, 8, 16, 32].map(lattice)
-  const cells = (n: number) => { const p = Array.from({ length: n * n }, () => [rnd(), rnd()]); return (x: number, y: number) => {
-    const X = x * n, Y = y * n, i = Math.floor(X), j = Math.floor(Y); let a = 9, b = 9
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      const q = p[((j + dy + n) % n) * n + (i + dx + n) % n], d = Math.hypot(i + dx + q[0] - X, j + dy + q[1] - Y)
-      if (d < a) { b = a; a = d } else if (d < b) b = d
-    }
-    return b - a
-  } }
-  const crack = cells(9), wave = cells(14)
-  const data = new Uint8Array(size * size * 4)
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const u = x / size, v = y / size, n = oct.reduce((s, f, k) => s + f(u, v) / 2 ** (k + 1), 0) / 0.9375
-    const w = (n - 0.5) * 0.06
-    data.set([n * 255, Math.min(1, crack((u + w + 1) % 1, (v + w + 1) % 1)) * 255, Math.min(1, wave(u, v)) * 255, 255], (y * size + x) * 4)
-  }
-  const t = new THREE.DataTexture(data, size, size)
-  t.wrapS = t.wrapT = THREE.RepeatWrapping
-  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter
-  t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true
-  return t
-}
 
 export class World {
   readonly group = new THREE.Group()
